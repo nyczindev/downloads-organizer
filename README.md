@@ -1,6 +1,6 @@
 # 🗂️ Downloads Organizer
 
-[![tests](https://github.com/nyczindev/downloads-organizer/actions/workflows/tests.yml/badge.svg)](https://github.com/nyczindev/downloads-organizer/actions/workflows/tests.yml)
+[![tests](https://github.com/nyczindev/downloads-organizer/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/nyczindev/downloads-organizer/actions/workflows/tests.yml)
 
 Script em **Python** (só biblioteca padrão) que organiza a pasta Downloads
 automaticamente por tipo de arquivo — imagens, vídeos, documentos e por
