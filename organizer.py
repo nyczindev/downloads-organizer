@@ -1,0 +1,176 @@
+"""Organiza a pasta Downloads por tipo de arquivo.
+
+Script original do Nycollas, com a mesma lógica de categorias (PT/EN) e de
+resolução de conflito de nomes. Correções aplicadas nesta versão:
+- argumentos de verdade com argparse (--dry, --lang, --pasta), sem pedir
+  idioma interativamente quando alguma flag é passada;
+- entrada de idioma validada (antes, qualquer coisa diferente de "1"
+  caía em inglês silenciosamente);
+- opção de apontar outra pasta além de ~/Downloads (--pasta), o que
+  facilita testar sem tocar nos arquivos reais;
+- o modo --dry conta quantos arquivos SERIAM movidos;
+- arquivos ocultos e as próprias pastas de categoria são ignorados.
+"""
+
+import argparse
+import shutil
+import sys
+from pathlib import Path
+
+# ---- CONFIG ----
+DOWNLOADS = Path.home() / "Downloads"
+
+# Regras de organização (categorias originais, PT e EN)
+RULES_PT = {
+    "Imagens": {".png", ".jpg", ".jpeg", ".gif", ".webp"},
+    "Vídeos": {".mp4", ".mov", ".avi", ".mkv"},
+    "Áudio": {".mp3", ".wav", ".flac", ".aac", ".ogg"},
+    "Documentos": {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt"},
+    "Compactados": {".zip", ".rar", ".7z", ".tar", ".gz"},
+    "Instaladores": {".exe", ".msi", ".dmg", ".pkg", ".deb"},
+    "Código": {".py", ".js", ".ts", ".html", ".css", ".json", ".md"},
+    "Outros": set(),
+}
+
+RULES_EN = {
+    "Images": {".png", ".jpg", ".jpeg", ".gif", ".webp"},
+    "Videos": {".mp4", ".mov", ".avi", ".mkv"},
+    "Audio": {".mp3", ".wav", ".flac", ".aac", ".ogg"},
+    "Documents": {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt"},
+    "Archives": {".zip", ".rar", ".7z", ".tar", ".gz"},
+    "Installers": {".exe", ".msi", ".dmg", ".pkg", ".deb"},
+    "Code": {".py", ".js", ".ts", ".html", ".css", ".json", ".md"},
+    "Others": set(),
+}
+
+
+# ---- FUNÇÕES DE IDIOMA ----
+def escolher_idioma() -> str:
+    """Pergunta o idioma no terminal, validando a entrada."""
+    print("Escolha o idioma / Choose language:")
+    print("1 - Português")
+    print("2 - English")
+    while True:
+        escolha = input("Digite o número / Enter the number: ").strip()
+        if escolha == "1":
+            return "pt"
+        if escolha == "2":
+            return "en"
+        print("Opção inválida, digite 1 ou 2. / Invalid option, enter 1 or 2.")
+
+
+def msg(pt_text: str, en_text: str, lang: str) -> str:
+    return pt_text if lang == "pt" else en_text
+
+
+# ---- FUNÇÕES ORIGINAIS (lógica preservada) ----
+def destino_para(ext: str, rules: dict, base: Path | None = None) -> Path:
+    """Retorna a pasta de destino para uma extensão, conforme as regras."""
+    base = DOWNLOADS if base is None else base
+    ext = ext.lower()
+    for folder, exts in rules.items():
+        if ext in exts:
+            return base / folder
+    # Se não encontrou, retorna 'Outros' ou 'Others' de acordo com rules
+    return base / list(rules.keys())[-1]
+
+
+def mover_com_resolucao_de_conflito(src: Path, dst_dir: Path) -> Path:
+    """Move src para dst_dir; se já existir arquivo com o mesmo nome,
+    renomeia para 'nome (1).ext', 'nome (2).ext' e assim por diante."""
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    dst = dst_dir / src.name
+    if not dst.exists():
+        shutil.move(str(src), str(dst))
+        return dst
+
+    stem, suffix = src.stem, src.suffix
+    i = 1
+    while True:
+        candidato = dst_dir / f"{stem} ({i}){suffix}"
+        if not candidato.exists():
+            shutil.move(str(src), str(candidato))
+            return candidato
+        i += 1
+
+
+def organizar(dry_run: bool = False, lang: str = "pt", pasta: Path | None = None) -> int:
+    """Organiza os arquivos da pasta (padrão: ~/Downloads).
+
+    Retorna quantos arquivos foram movidos — ou, no modo dry_run, quantos
+    SERIAM movidos (sem mover nada de verdade).
+    """
+    rules = RULES_PT if lang == "pt" else RULES_EN
+    base = DOWNLOADS if pasta is None else Path(pasta)
+
+    if not base.exists():
+        print(msg(f"Pasta não encontrada: {base}", f"Folder not found: {base}", lang))
+        return 0
+
+    movidos = 0
+    for item in sorted(base.iterdir(), key=lambda p: p.name.lower()):
+        # Ignora pastas (incluindo as próprias pastas de categoria)
+        # e arquivos ocultos (começando com ponto).
+        if item.is_dir() or item.name.startswith("."):
+            continue
+        if item.is_file():
+            destino = destino_para(item.suffix, rules, base=base)
+            if dry_run:
+                print(f"[DRY] {item.name} -> {destino}")
+            else:
+                final = mover_com_resolucao_de_conflito(item, destino)
+                print(f"OK  {item.name} -> {final}")
+            movidos += 1
+    return movidos
+
+
+# ---- EXECUÇÃO ----
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Organiza a pasta Downloads por tipo de arquivo. / "
+        "Organizes the Downloads folder by file type."
+    )
+    parser.add_argument(
+        "--dry",
+        action="store_true",
+        help="só mostra o que seria movido, sem mover nada / dry run",
+    )
+    parser.add_argument(
+        "--lang",
+        choices=["pt", "en"],
+        default=None,
+        help="idioma das pastas e mensagens (padrão: pt)",
+    )
+    parser.add_argument(
+        "--pasta",
+        type=Path,
+        default=None,
+        help="pasta para organizar (padrão: ~/Downloads)",
+    )
+    args = parser.parse_args(argv)
+
+    # Sem nenhuma flag: mantém o comportamento original de perguntar o
+    # idioma. Com qualquer flag: sem prompt, português é o padrão.
+    if args.lang is None and not args.dry and args.pasta is None:
+        idioma = escolher_idioma()
+    else:
+        idioma = args.lang or "pt"
+
+    total = organizar(dry_run=args.dry, lang=idioma, pasta=args.pasta)
+    if args.dry:
+        print(
+            msg(
+                f"\n{total} arquivo(s) seriam movidos. "
+                "Execução em modo DRY (sem mover). Para mover de verdade, rode sem --dry.",
+                f"\n{total} file(s) would be moved. "
+                "Dry run mode (nothing was moved). To move for real, run without --dry.",
+                idioma,
+            )
+        )
+    else:
+        print(msg(f"\nArquivos movidos: {total}", f"\nFiles moved: {total}", idioma))
+    return total
+
+
+if __name__ == "__main__":
+    sys.exit(0 if main() >= 0 else 1)

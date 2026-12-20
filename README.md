@@ -1,0 +1,117 @@
+# 🗂️ Downloads Organizer
+
+[![tests](https://github.com/nyczindev/downloads-organizer/actions/workflows/tests.yml/badge.svg)](https://github.com/nyczindev/downloads-organizer/actions/workflows/tests.yml)
+
+Script em **Python** (só biblioteca padrão) que organiza a pasta Downloads
+automaticamente por tipo de arquivo — imagens, vídeos, documentos e por
+aí vai — em português ou inglês. Foi meu primeiro projeto em Python.
+
+## Por que eu fiz
+
+Minha pasta Downloads vivia uma bagunça: foto misturada com PDF, instalador
+com música, tudo no mesmo lugar. Em vez de arrumar na mão toda semana,
+escrevi um script que separa cada arquivo na sua pastinha pela extensão —
+e que nunca sobrescreve nada: se já existir um arquivo com o mesmo nome,
+ele renomeia para `nome (1).ext`, `nome (2).ext` etc.
+
+## Funcionalidades
+
+- 📁 Organiza por categoria, em **português ou inglês** (`--lang pt` / `--lang en`)
+- 👀 Modo `--dry`: mostra o que seria movido (e quantos arquivos) sem mover nada
+- 🛡️ Resolução de conflito de nomes: nunca sobrescreve arquivo existente
+- 🎯 `--pasta` para organizar outra pasta além da Downloads (ótimo para testar)
+- 🙈 Ignora arquivos ocultos e as próprias pastas de categoria
+- ✅ Testes automatizados com `unittest`, rodando em pastas temporárias
+
+## Categorias
+
+| Português | English | Extensões |
+|---|---|---|
+| Imagens | Images | `.png` `.jpg` `.jpeg` `.gif` `.webp` |
+| Vídeos | Videos | `.mp4` `.mov` `.avi` `.mkv` |
+| Áudio | Audio | `.mp3` `.wav` `.flac` `.aac` `.ogg` |
+| Documentos | Documents | `.pdf` `.doc` `.docx` `.xls` `.xlsx` `.ppt` `.pptx` `.txt` |
+| Compactados | Archives | `.zip` `.rar` `.7z` `.tar` `.gz` |
+| Instaladores | Installers | `.exe` `.msi` `.dmg` `.pkg` `.deb` |
+| Código | Code | `.py` `.js` `.ts` `.html` `.css` `.json` `.md` |
+| Outros | Others | qualquer outra extensão |
+
+## Tecnologias
+
+- **Python 3.10+** — somente biblioteca padrão (`pathlib`, `shutil`,
+  `argparse`, `unittest`)
+- Nenhuma dependência externa: é só baixar e rodar
+
+## Como rodar
+
+Pré-requisito: Python 3.10 ou mais novo instalado.
+
+```bash
+# 1. Clone o repositório
+git clone https://github.com/nyczindev/downloads-organizer.git
+cd downloads-organizer
+
+# 2. Primeiro, veja o que seria movido (não move nada)
+python organizer.py --dry
+
+# 3. Gostou do plano? Rode de verdade
+python organizer.py
+
+# Em inglês:
+python organizer.py --lang en
+
+# Organizar outra pasta (ex.: testar numa pasta de exemplo):
+python organizer.py --dry --pasta ~/minha-pasta-de-teste
+```
+
+> No Windows, se o comando `python` não funcionar, tente `py organizer.py`.
+> Rodando sem nenhuma opção, o script pergunta o idioma no terminal.
+
+### Exemplo de saída (`--dry`)
+
+```text
+[DRY] foto-da-familia.jpg -> /home/voce/Downloads/Imagens
+[DRY] boleto.pdf -> /home/voce/Downloads/Documentos
+[DRY] instalador.exe -> /home/voce/Downloads/Instaladores
+
+3 arquivo(s) seriam movidos. Execução em modo DRY (sem mover). Para mover de verdade, rode sem --dry.
+```
+
+## Testes
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Os testes cobrem o destino de cada categoria (PT/EN, extensão maiúscula e
+desconhecida), a resolução de conflito de nomes, o modo `--dry` contando
+sem mover, arquivos ocultos/pastas ignorados e a validação do idioma —
+tudo em diretórios temporários, sem tocar na sua pasta Downloads real.
+
+## Estrutura do projeto
+
+```text
+downloads-organizer/
+├── organizer.py          # o script (categorias, conflito, CLI com argparse)
+├── tests/
+│   └── test_organizer.py # testes automatizados (unittest)
+├── .github/workflows/    # CI: roda os testes a cada push (GitHub Actions)
+├── LICENSE               # licença MIT
+└── README.md
+```
+
+## Limitações
+
+- Organiza só o primeiro nível da pasta: arquivos dentro de subpastas não
+  são mexidos (de propósito, para não bagunçar o que já está organizado).
+- A categoria é decidida só pela extensão do arquivo, sem olhar o conteúdo.
+- Não tem "desfazer": por isso o `--dry` existe — confira o plano antes.
+
+## O que eu aprendi / próximos passos
+
+- `pathlib` deixa mexer com caminhos muito mais legível que texto puro
+- Pensar nos casos chatos (nome repetido, arquivo oculto) é metade do trabalho
+- Um modo de simulação (`--dry`) dá confiança para rodar automação de verdade
+
+Próximos passos que quero explorar: organizar também por data (ano/mês),
+regras configuráveis num arquivo e um relatório do que foi movido.
