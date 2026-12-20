@@ -30,6 +30,24 @@ class TestDestinoPara(unittest.TestCase):
             base / "Instaladores",
         )
 
+    def test_extensoes_novas_pt_e_en(self):
+        base = Path("/tmp/exemplo")
+        casos_pt = {
+            ".svg": "Imagens", ".webm": "Vídeos", ".m4a": "Áudio",
+            ".epub": "Documentos", ".csv": "Documentos", ".xz": "Compactados",
+            ".iso": "Instaladores", ".java": "Código", ".yaml": "Código",
+        }
+        for ext, pasta in casos_pt.items():
+            self.assertEqual(
+                organizer.destino_para(ext, organizer.RULES_PT, base=base),
+                base / pasta,
+                ext,
+            )
+        self.assertEqual(
+            organizer.destino_para(".SVG", organizer.RULES_EN, base=base),
+            base / "Images",
+        )
+
     def test_categorias_en(self):
         base = Path("/tmp/exemplo")
         self.assertEqual(

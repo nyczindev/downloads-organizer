@@ -27,10 +27,10 @@ ele renomeia para `nome (1).ext`, `nome (2).ext` etc.
 
 | Português | English | Extensões |
 |---|---|---|
-| Imagens | Images | `.png` `.jpg` `.jpeg` `.gif` `.webp` |
+| Imagens | Images | `.png` `.jpg` `.jpeg` `.gif` `.webp` `.svg` `.bmp` `.tiff` `.heic` |
 | Vídeos | Videos | `.mp4` `.mov` `.avi` `.mkv` |
 | Áudio | Audio | `.mp3` `.wav` `.flac` `.aac` `.ogg` |
-| Documentos | Documents | `.pdf` `.doc` `.docx` `.xls` `.xlsx` `.ppt` `.pptx` `.txt` |
+| Documentos | Documents | `.pdf` `.doc` `.docx` `.xls` `.xlsx` `.ppt` `.pptx` `.txt` `.odt` `.ods` `.epub` `.csv` |
 | Compactados | Archives | `.zip` `.rar` `.7z` `.tar` `.gz` |
 | Instaladores | Installers | `.exe` `.msi` `.dmg` `.pkg` `.deb` |
 | Código | Code | `.py` `.js` `.ts` `.html` `.css` `.json` `.md` |

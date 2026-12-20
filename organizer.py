@@ -22,24 +22,24 @@ DOWNLOADS = Path.home() / "Downloads"
 
 # Regras de organização (categorias originais, PT e EN)
 RULES_PT = {
-    "Imagens": {".png", ".jpg", ".jpeg", ".gif", ".webp"},
-    "Vídeos": {".mp4", ".mov", ".avi", ".mkv"},
-    "Áudio": {".mp3", ".wav", ".flac", ".aac", ".ogg"},
-    "Documentos": {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt"},
-    "Compactados": {".zip", ".rar", ".7z", ".tar", ".gz"},
-    "Instaladores": {".exe", ".msi", ".dmg", ".pkg", ".deb"},
-    "Código": {".py", ".js", ".ts", ".html", ".css", ".json", ".md"},
+    "Imagens": {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".tiff", ".heic"},
+    "Vídeos": {".mp4", ".mov", ".avi", ".mkv", ".webm", ".wmv"},
+    "Áudio": {".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a", ".opus"},
+    "Documentos": {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".odt", ".ods", ".epub", ".csv"},
+    "Compactados": {".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz"},
+    "Instaladores": {".exe", ".msi", ".dmg", ".pkg", ".deb", ".rpm", ".appimage", ".iso"},
+    "Código": {".py", ".js", ".ts", ".html", ".css", ".json", ".md", ".java", ".c", ".cpp", ".sh", ".yml", ".yaml", ".toml"},
     "Outros": set(),
 }
 
 RULES_EN = {
-    "Images": {".png", ".jpg", ".jpeg", ".gif", ".webp"},
-    "Videos": {".mp4", ".mov", ".avi", ".mkv"},
-    "Audio": {".mp3", ".wav", ".flac", ".aac", ".ogg"},
-    "Documents": {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt"},
-    "Archives": {".zip", ".rar", ".7z", ".tar", ".gz"},
-    "Installers": {".exe", ".msi", ".dmg", ".pkg", ".deb"},
-    "Code": {".py", ".js", ".ts", ".html", ".css", ".json", ".md"},
+    "Images": {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".tiff", ".heic"},
+    "Videos": {".mp4", ".mov", ".avi", ".mkv", ".webm", ".wmv"},
+    "Audio": {".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a", ".opus"},
+    "Documents": {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".odt", ".ods", ".epub", ".csv"},
+    "Archives": {".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz"},
+    "Installers": {".exe", ".msi", ".dmg", ".pkg", ".deb", ".rpm", ".appimage", ".iso"},
+    "Code": {".py", ".js", ".ts", ".html", ".css", ".json", ".md", ".java", ".c", ".cpp", ".sh", ".yml", ".yaml", ".toml"},
     "Others": set(),
 }
 
