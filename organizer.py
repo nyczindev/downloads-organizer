@@ -94,7 +94,12 @@ def mover_com_resolucao_de_conflito(src: Path, dst_dir: Path) -> Path:
         i += 1
 
 
-def organizar(dry_run: bool = False, lang: str = "pt", pasta: Path | None = None) -> int:
+def organizar(
+    dry_run: bool = False,
+    lang: str = "pt",
+    pasta: Path | None = None,
+    log: Path | None = None,
+) -> int:
     """Organiza os arquivos da pasta (padrão: ~/Downloads).
 
     Retorna quantos arquivos foram movidos — ou, no modo dry_run, quantos
@@ -108,6 +113,7 @@ def organizar(dry_run: bool = False, lang: str = "pt", pasta: Path | None = None
         return 0
 
     movidos = 0
+    linhas_log: list[str] = []
     for item in sorted(base.iterdir(), key=lambda p: p.name.lower()):
         # Ignora pastas (incluindo as próprias pastas de categoria)
         # e arquivos ocultos (começando com ponto).
@@ -116,11 +122,21 @@ def organizar(dry_run: bool = False, lang: str = "pt", pasta: Path | None = None
         if item.is_file():
             destino = destino_para(item.suffix, rules, base=base)
             if dry_run:
-                print(f"[DRY] {item.name} -> {destino}")
+                linha = f"[DRY] {item.name} -> {destino}"
             else:
                 final = mover_com_resolucao_de_conflito(item, destino)
-                print(f"OK  {item.name} -> {final}")
+                linha = f"OK  {item.name} -> {final}"
+            print(linha)
+            linhas_log.append(linha)
             movidos += 1
+    if log is not None:
+        log = Path(log)
+        log.parent.mkdir(parents=True, exist_ok=True)
+        cabecalho = f"# Organizacao de {base} ({'dry' if dry_run else 'real'})"
+        log.write_text(
+            "\n".join([cabecalho, *linhas_log, f"Total: {movidos}"]) + "\n",
+            encoding="utf-8",
+        )
     return movidos
 
 
@@ -142,6 +158,12 @@ def main(argv: list[str] | None = None) -> int:
         help="idioma das pastas e mensagens (padrão: pt)",
     )
     parser.add_argument(
+        "--log",
+        type=Path,
+        default=None,
+        help="arquivo para gravar o relatorio do que foi (ou seria) movido",
+    )
+    parser.add_argument(
         "--pasta",
         type=Path,
         default=None,
@@ -151,12 +173,12 @@ def main(argv: list[str] | None = None) -> int:
 
     # Sem nenhuma flag: mantém o comportamento original de perguntar o
     # idioma. Com qualquer flag: sem prompt, português é o padrão.
-    if args.lang is None and not args.dry and args.pasta is None:
+    if args.lang is None and not args.dry and args.pasta is None and args.log is None:
         idioma = escolher_idioma()
     else:
         idioma = args.lang or "pt"
 
-    total = organizar(dry_run=args.dry, lang=idioma, pasta=args.pasta)
+    total = organizar(dry_run=args.dry, lang=idioma, pasta=args.pasta, log=args.log)
     if args.dry:
         print(
             msg(

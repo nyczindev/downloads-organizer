@@ -191,3 +191,18 @@ class TestMainEIdioma(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLog(unittest.TestCase):
+    def test_log_grava_relatorio_sem_mover_no_dry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "foto.png").write_bytes(b"x")
+            (base / "doc.pdf").write_bytes(b"x")
+            log = base / "relatorio.txt"
+            total = organizer.organizar(dry_run=True, lang="pt", pasta=base, log=log)
+            self.assertEqual(total, 2)
+            conteudo = log.read_text(encoding="utf-8")
+            self.assertIn("foto.png", conteudo)
+            self.assertIn("Total: 2", conteudo)
+            self.assertTrue((base / "foto.png").exists())  # dry não moveu

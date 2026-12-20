@@ -21,6 +21,7 @@ ele renomeia para `nome (1).ext`, `nome (2).ext` etc.
 - 🛡️ Resolução de conflito de nomes: nunca sobrescreve arquivo existente
 - 🎯 `--pasta` para organizar outra pasta além da Downloads (ótimo para testar)
 - 🙈 Ignora arquivos ocultos e as próprias pastas de categoria
+- 📝 `--log relatorio.txt` grava um relatório do que foi (ou seria) movido
 - ✅ Testes automatizados com `unittest`, rodando em pastas temporárias
 
 ## Categorias
