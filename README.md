@@ -1,8 +1,8 @@
 <p align="center"><img src="docs/banner.svg" alt="Downloads Organizer" width="100%"></p>
 
-<p align="center">[![tests](https://github.com/nyczindev/downloads-organizer/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/nyczindev/downloads-organizer/actions/workflows/tests.yml) [![Release](https://img.shields.io/github/v/release/nyczindev/downloads-organizer?label=release&color=1d4ed8)](https://github.com/nyczindev/downloads-organizer/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Python](https://img.shields.io/badge/Python-PT%20%2F%20EN-60a5fa.svg)](#tecnologias)</p>
+<p align="center"><a href="https://github.com/nyczindev/downloads-organizer/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/nyczindev/downloads-organizer/actions/workflows/tests.yml/badge.svg?branch=main"></a> <a href="https://github.com/nyczindev/downloads-organizer/releases"><img alt="Release" src="https://img.shields.io/github/v/release/nyczindev/downloads-organizer?label=release&color=1d4ed8"></a> <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a> <a href="#tecnologias"><img alt="Python" src="https://img.shields.io/badge/Python-PT%20%2F%20EN-60a5fa.svg"></a></p>
 
-<p align="center">**[⬇ Baixar a release](https://github.com/nyczindev/downloads-organizer/releases/latest)** · comece com `--dry` para simular</p>
+<p align="center"><strong><a href="https://github.com/nyczindev/downloads-organizer/releases/latest">⬇ Baixar a release</a></strong> · comece com <code>--dry</code> para simular</p>
 
 Script em **Python** (só biblioteca padrão) que organiza a pasta Downloads
 automaticamente por tipo de arquivo — imagens, vídeos, documentos e por
