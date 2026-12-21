@@ -22,6 +22,7 @@ ele renomeia para `nome (1).ext`, `nome (2).ext` etc.
 - 🎯 `--pasta` para organizar outra pasta além da Downloads (ótimo para testar)
 - 🙈 Ignora arquivos ocultos e as próprias pastas de categoria
 - 📝 `--log relatorio.txt` grava um relatório do que foi (ou seria) movido
+- 📊 Resumo final por categoria (quantos arquivos foram para cada pasta)
 - ✅ Testes automatizados com `unittest`, rodando em pastas temporárias
 
 ## Categorias

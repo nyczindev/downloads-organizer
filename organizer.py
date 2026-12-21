@@ -113,6 +113,7 @@ def organizar(
         return 0
 
     movidos = 0
+    por_categoria: dict[str, int] = {}
     linhas_log: list[str] = []
     for item in sorted(base.iterdir(), key=lambda p: p.name.lower()):
         # Ignora pastas (incluindo as próprias pastas de categoria)
@@ -129,6 +130,10 @@ def organizar(
             print(linha)
             linhas_log.append(linha)
             movidos += 1
+            por_categoria[destino.name] = por_categoria.get(destino.name, 0) + 1
+    if por_categoria:
+        resumo = ", ".join(f"{nome}: {qtd}" for nome, qtd in sorted(por_categoria.items()))
+        print(msg(f"Resumo por categoria: {resumo}", f"Summary by category: {resumo}", lang))
     if log is not None:
         log = Path(log)
         log.parent.mkdir(parents=True, exist_ok=True)
