@@ -189,6 +189,18 @@ class TestMainEIdioma(unittest.TestCase):
             self.assertEqual(organizer.escolher_idioma(), "en")
 
 
+class TestIgnorar(unittest.TestCase):
+    def test_ignorar_extensao_e_novas_categorias(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "foto.avif").write_text("x")
+            (base / "download.torrent").write_text("x")
+            movidos = organizer.organizar(pasta=base, ignorar={".torrent"})
+            self.assertEqual(movidos, 1)
+            self.assertTrue((base / "Imagens" / "foto.avif").exists())
+            self.assertTrue((base / "download.torrent").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
 

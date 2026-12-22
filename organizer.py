@@ -22,24 +22,24 @@ DOWNLOADS = Path.home() / "Downloads"
 
 # Regras de organização (categorias originais, PT e EN)
 RULES_PT = {
-    "Imagens": {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".tiff", ".heic"},
+    "Imagens": {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".tiff", ".heic", ".avif"},
     "Vídeos": {".mp4", ".mov", ".avi", ".mkv", ".webm", ".wmv"},
     "Áudio": {".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a", ".opus"},
     "Documentos": {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".odt", ".ods", ".epub", ".csv"},
     "Compactados": {".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz"},
     "Instaladores": {".exe", ".msi", ".dmg", ".pkg", ".deb", ".rpm", ".appimage", ".iso"},
-    "Código": {".py", ".js", ".ts", ".html", ".css", ".json", ".md", ".java", ".c", ".cpp", ".sh", ".yml", ".yaml", ".toml"},
+    "Código": {".py", ".js", ".ts", ".html", ".css", ".json", ".md", ".java", ".c", ".cpp", ".sh", ".yml", ".yaml", ".toml", ".mdx", ".ipynb"},
     "Outros": set(),
 }
 
 RULES_EN = {
-    "Images": {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".tiff", ".heic"},
+    "Images": {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".tiff", ".heic", ".avif"},
     "Videos": {".mp4", ".mov", ".avi", ".mkv", ".webm", ".wmv"},
     "Audio": {".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a", ".opus"},
     "Documents": {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".odt", ".ods", ".epub", ".csv"},
     "Archives": {".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz"},
     "Installers": {".exe", ".msi", ".dmg", ".pkg", ".deb", ".rpm", ".appimage", ".iso"},
-    "Code": {".py", ".js", ".ts", ".html", ".css", ".json", ".md", ".java", ".c", ".cpp", ".sh", ".yml", ".yaml", ".toml"},
+    "Code": {".py", ".js", ".ts", ".html", ".css", ".json", ".md", ".java", ".c", ".cpp", ".sh", ".yml", ".yaml", ".toml", ".mdx", ".ipynb"},
     "Others": set(),
 }
 
@@ -99,6 +99,7 @@ def organizar(
     lang: str = "pt",
     pasta: Path | None = None,
     log: Path | None = None,
+    ignorar: set[str] | None = None,
 ) -> int:
     """Organiza os arquivos da pasta (padrão: ~/Downloads).
 
@@ -118,7 +119,7 @@ def organizar(
     for item in sorted(base.iterdir(), key=lambda p: p.name.lower()):
         # Ignora pastas (incluindo as próprias pastas de categoria)
         # e arquivos ocultos (começando com ponto).
-        if item.is_dir() or item.name.startswith("."):
+        if item.is_dir() or item.name.startswith(".") or (ignorar and item.suffix.lower() in ignorar):
             continue
         if item.is_file():
             destino = destino_para(item.suffix, rules, base=base)
@@ -169,6 +170,11 @@ def main(argv: list[str] | None = None) -> int:
         help="arquivo para gravar o relatorio do que foi (ou seria) movido",
     )
     parser.add_argument(
+        "--ignorar",
+        default=None,
+        help="extensoes para nao mexer, separadas por virgula (ex.: .torrent,.part)",
+    )
+    parser.add_argument(
         "--pasta",
         type=Path,
         default=None,
@@ -178,12 +184,14 @@ def main(argv: list[str] | None = None) -> int:
 
     # Sem nenhuma flag: mantém o comportamento original de perguntar o
     # idioma. Com qualquer flag: sem prompt, português é o padrão.
-    if args.lang is None and not args.dry and args.pasta is None and args.log is None:
+    if args.lang is None and not args.dry and args.pasta is None and args.log is None and args.ignorar is None:
         idioma = escolher_idioma()
     else:
         idioma = args.lang or "pt"
 
-    total = organizar(dry_run=args.dry, lang=idioma, pasta=args.pasta, log=args.log)
+    ignorar = {e.strip().lower() if e.strip().startswith(".") else "." + e.strip().lower()
+               for e in (args.ignorar or "").split(",") if e.strip()} or None
+    total = organizar(dry_run=args.dry, lang=idioma, pasta=args.pasta, log=args.log, ignorar=ignorar)
     if args.dry:
         print(
             msg(

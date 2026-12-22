@@ -19,6 +19,7 @@ ele renomeia para `nome (1).ext`, `nome (2).ext` etc.
 ## Funcionalidades
 
 - 📁 Organiza por categoria, em **português ou inglês** (`--lang pt` / `--lang en`)
+- 🚫 `--ignorar .torrent,.part` para não mexer em certas extensões; novas extensões reconhecidas (`.avif`, `.mdx`, `.ipynb`)
 - 👀 Modo `--dry`: mostra o que seria movido (e quantos arquivos) sem mover nada
 - 🛡️ Resolução de conflito de nomes: nunca sobrescreve arquivo existente
 - 🎯 `--pasta` para organizar outra pasta além da Downloads (ótimo para testar)
@@ -119,3 +120,8 @@ downloads-organizer/
 
 Próximos passos que quero explorar: organizar também por data (ano/mês),
 regras configuráveis num arquivo e um relatório do que foi movido.
+
+## Changelog
+
+- **v1.1.0** (21/12/2026) — 🚫 `--ignorar .torrent,.part` para não mexer em certas extensões; novas extensões reconhecidas (`.avif`, `.mdx`, `.ipynb`)
+- **v1.0.0** (21/12/2026) — primeira versão pública, com release para download.
