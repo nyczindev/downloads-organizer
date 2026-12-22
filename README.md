@@ -26,6 +26,10 @@ ele renomeia para `nome (1).ext`, `nome (2).ext` etc.
 - 🙈 Ignora arquivos ocultos e as próprias pastas de categoria
 - 📝 `--log relatorio.txt` grava um relatório do que foi (ou seria) movido — e o próprio relatório nunca é organizado, mesmo se ficar dentro da pasta
 - 📊 Resumo final por categoria (quantos arquivos foram para cada pasta)
+- 🧯 Um arquivo problemático (travado, sem permissão, destino bloqueado) não
+  aborta o resto: ele é registrado no resumo e no `--log`, os demais são
+  organizados e o código de saída vira `1` (pasta inexistente também é erro,
+  nunca sucesso silencioso) — automação percebe que nem tudo deu certo
 - ✅ Testes automatizados com `unittest`, rodando em pastas temporárias
 
 ## Categorias
@@ -88,12 +92,14 @@ python organizer.py --dry --pasta ~/minha-pasta-de-teste
 python -m unittest discover -s tests -v
 ```
 
-São 18 testes cobrindo o destino de cada categoria (PT/EN, extensão
+São 24 testes cobrindo o destino de cada categoria (PT/EN, extensão
 maiúscula e desconhecida), a resolução de conflito de nomes, o modo
 `--dry` contando sem mover, arquivos ocultos/pastas ignorados, o
-`--ignorar`, o relatório `--log` (inclusive ele não ser organizado) e a
-validação do idioma — tudo em diretórios temporários, sem tocar na sua
-pasta Downloads real.
+`--ignorar`, o relatório `--log` (inclusive ele não ser organizado), a
+validação do idioma e os erros por arquivo com código de saída honesto
+(um arquivo que falha não aborta os demais; pasta inexistente sai com
+código `1`) — tudo em diretórios temporários, sem tocar na sua pasta
+Downloads real.
 
 ## Estrutura do projeto
 
@@ -125,5 +131,8 @@ regras configuráveis num arquivo e um relatório do que foi movido.
 
 ## Changelog
 
+- **Não lançado** — 🧯 Erro por arquivo sem abortar a organização (resumo e
+  `--log` registram a falha) e códigos de saída honestos: pasta inexistente
+  ou qualquer arquivo que falhou sai com código `1`
 - **v1.1.0** (21/12/2026) — 🚫 `--ignorar .torrent,.part` para não mexer em certas extensões; novas extensões reconhecidas (`.avif`, `.mdx`, `.ipynb`)
 - **v1.0.0** (21/12/2026) — primeira versão pública, com release para download.

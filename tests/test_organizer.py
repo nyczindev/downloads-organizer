@@ -3,6 +3,8 @@
 Tudo roda em diretórios temporários — nunca toca na pasta Downloads real.
 """
 
+import contextlib
+import io
 import sys
 import tempfile
 import unittest
@@ -129,7 +131,7 @@ class TestOrganizar(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             self._criar_arquivos(base)
-            total = organizer.organizar(dry_run=True, lang="pt", pasta=base)
+            total = organizer.organizar(dry_run=True, lang="pt", pasta=base).movidos
             self.assertEqual(total, 4)  # oculto e pastas não contam
             # Nada foi movido:
             self.assertTrue((base / "foto.png").exists())
@@ -139,7 +141,7 @@ class TestOrganizar(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             self._criar_arquivos(base)
-            total = organizer.organizar(dry_run=False, lang="pt", pasta=base)
+            total = organizer.organizar(dry_run=False, lang="pt", pasta=base).movidos
             self.assertEqual(total, 4)
             self.assertTrue((base / "Imagens" / "foto.png").exists())
             self.assertTrue((base / "Documentos" / "trabalho.pdf").exists())
@@ -154,13 +156,16 @@ class TestOrganizar(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             (base / "photo.png").write_text("img")
-            total = organizer.organizar(dry_run=False, lang="en", pasta=base)
+            total = organizer.organizar(dry_run=False, lang="en", pasta=base).movidos
             self.assertEqual(total, 1)
             self.assertTrue((base / "Images" / "photo.png").exists())
 
-    def test_pasta_inexistente_retorna_zero(self):
-        total = organizer.organizar(pasta=Path("/tmp/pasta-que-nao-existe-xyz"))
-        self.assertEqual(total, 0)
+    def test_pasta_inexistente_e_erro_nao_sucesso(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            resultado = organizer.organizar(pasta=Path("/tmp/pasta-que-nao-existe-xyz"))
+        self.assertEqual(resultado.movidos, 0)
+        self.assertFalse(resultado.sucesso)
+        self.assertEqual(len(resultado.erros), 1)
 
 
 class TestMainEIdioma(unittest.TestCase):
@@ -169,16 +174,16 @@ class TestMainEIdioma(unittest.TestCase):
             base = Path(tmp)
             (base / "foto.png").write_text("img")
             with patch("builtins.input", side_effect=AssertionError("não devia perguntar")):
-                total = organizer.main(["--dry", "--pasta", str(base)])
-            self.assertEqual(total, 1)
+                codigo = organizer.main(["--dry", "--pasta", str(base)])
+            self.assertEqual(codigo, 0)  # main retorna código de saída
             self.assertTrue((base / "foto.png").exists())  # dry: não moveu
 
     def test_main_lang_en(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             (base / "photo.png").write_text("img")
-            total = organizer.main(["--lang", "en", "--pasta", str(base)])
-            self.assertEqual(total, 1)
+            codigo = organizer.main(["--lang", "en", "--pasta", str(base)])
+            self.assertEqual(codigo, 0)
             self.assertTrue((base / "Images" / "photo.png").exists())
 
     def test_escolher_idioma_valida_entrada(self):
@@ -195,14 +200,11 @@ class TestIgnorar(unittest.TestCase):
             base = Path(tmp)
             (base / "foto.avif").write_text("x")
             (base / "download.torrent").write_text("x")
-            movidos = organizer.organizar(pasta=base, ignorar={".torrent"})
+            movidos = organizer.organizar(pasta=base, ignorar={".torrent"}).movidos
             self.assertEqual(movidos, 1)
             self.assertTrue((base / "Imagens" / "foto.avif").exists())
             self.assertTrue((base / "download.torrent").exists())
 
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TestLog(unittest.TestCase):
@@ -212,7 +214,7 @@ class TestLog(unittest.TestCase):
             (base / "foto.png").write_bytes(b"x")
             (base / "doc.pdf").write_bytes(b"x")
             log = base / "relatorio.txt"
-            total = organizer.organizar(dry_run=True, lang="pt", pasta=base, log=log)
+            total = organizer.organizar(dry_run=True, lang="pt", pasta=base, log=log).movidos
             self.assertEqual(total, 2)
             conteudo = log.read_text(encoding="utf-8")
             self.assertIn("foto.png", conteudo)
@@ -227,9 +229,101 @@ class TestLog(unittest.TestCase):
             (base / "foto.png").write_bytes(b"x")
             log = base / "relatorio.txt"
             log.write_text("relatorio anterior\n", encoding="utf-8")
-            total = organizer.organizar(dry_run=False, lang="pt", pasta=base, log=log)
+            total = organizer.organizar(dry_run=False, lang="pt", pasta=base, log=log).movidos
             self.assertEqual(total, 1)  # só a foto; o log não conta
             self.assertTrue((base / "Imagens" / "foto.png").exists())
             self.assertTrue(log.exists())  # continua onde estava
             self.assertFalse((base / "Documentos" / "relatorio.txt").exists())
             self.assertIn("Total: 1", log.read_text(encoding="utf-8"))
+
+
+class TestErrosPorArquivoEExitCode(unittest.TestCase):
+    def _pasta_com_destino_bloqueado(self, base: Path):
+        # "Imagens" como ARQUIVO (não pasta): foto.png não tem para onde ir.
+        (base / "Imagens").write_text("bloqueio")
+        (base / "doc.pdf").write_text("doc")
+        (base / "foto.png").write_text("img")
+        (base / "musica.mp3").write_text("audio")
+
+    def test_um_arquivo_problematico_nao_aborta_os_demais(self):
+        # Regressão: FileExistsError em foto.png matava a execução no meio,
+        # sem resumo nem log do que já tinha sido movido.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            self._pasta_com_destino_bloqueado(base)
+            log = Path(tmp) / "relatorio.txt"
+            saida, erro = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+                resultado = organizer.organizar(pasta=base, log=log)
+            # doc, música e o próprio arquivo "Imagens" (-> Outros) moveram;
+            # só a foto falhou, sem abortar os demais:
+            self.assertEqual(resultado.movidos, 3)
+            self.assertEqual(len(resultado.erros), 1)
+            self.assertFalse(resultado.sucesso)
+            self.assertTrue((base / "Documentos" / "doc.pdf").exists())
+            self.assertTrue((base / "Áudio" / "musica.mp3").exists())
+            self.assertTrue((base / "foto.png").exists())  # ficou onde estava
+            # Resumo e log registram a falha:
+            self.assertIn("ERRO foto.png", erro.getvalue())
+            self.assertIn("Erros: 1", erro.getvalue())
+            conteudo_log = log.read_text(encoding="utf-8")
+            self.assertIn("ERRO foto.png", conteudo_log)
+            self.assertIn("Total: 3", conteudo_log)
+            self.assertIn("Erros: 1", conteudo_log)
+
+    def test_main_retorna_1_quando_algum_arquivo_falha(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            self._pasta_com_destino_bloqueado(base)
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                codigo = organizer.main(["--pasta", str(base)])
+            self.assertEqual(codigo, 1)
+            self.assertTrue((base / "Documentos" / "doc.pdf").exists())
+
+    def test_dry_avisa_destino_bloqueado_sem_mover(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            self._pasta_com_destino_bloqueado(base)
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                resultado = organizer.organizar(dry_run=True, pasta=base)
+            self.assertEqual(resultado.movidos, 3)  # doc, música e "Imagens"
+            self.assertEqual(len(resultado.erros), 1)
+            self.assertTrue((base / "foto.png").exists())
+            self.assertFalse((base / "Documentos").exists())  # dry não moveu
+
+    def test_main_pasta_inexistente_exit_1(self):
+        # Regressão: imprimia "Pasta não encontrada" mas saía com código 0.
+        erro = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(erro):
+            codigo = organizer.main(["--pasta", "/tmp/pasta-que-nao-existe-xyz"])
+        self.assertEqual(codigo, 1)
+        self.assertIn("Pasta não encontrada", erro.getvalue())
+        self.assertNotIn("Traceback", erro.getvalue())
+
+    def test_main_pasta_que_e_arquivo_exit_1_sem_traceback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            arquivo = Path(tmp) / "arquivo.txt"
+            arquivo.write_text("oi")
+            erro = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(erro):
+                codigo = organizer.main(["--pasta", str(arquivo)])
+            self.assertEqual(codigo, 1)
+            self.assertIn("Não é uma pasta", erro.getvalue())
+            self.assertNotIn("Traceback", erro.getvalue())
+
+    def test_main_sem_stdin_para_idioma_exit_1_sem_traceback(self):
+        erro = io.StringIO()
+        with patch("builtins.input", side_effect=EOFError), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(erro):
+            codigo = organizer.main([])
+        self.assertEqual(codigo, 1)
+        self.assertIn("--lang", erro.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

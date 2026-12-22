@@ -15,6 +15,7 @@ resolução de conflito de nomes. Correções aplicadas nesta versão:
 import argparse
 import shutil
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 
 # ---- CONFIG ----
@@ -94,63 +95,129 @@ def mover_com_resolucao_de_conflito(src: Path, dst_dir: Path) -> Path:
         i += 1
 
 
+@dataclass
+class ResultadoOrganizacao:
+    """Resultado de uma execução: quantos moveram e o que falhou.
+
+    Um arquivo problemático não aborta a organização dos demais: ele entra
+    em `erros`, aparece no resumo e no log, e o código de saída da CLI
+    vira 1 (automação consegue perceber que nem tudo deu certo).
+    """
+
+    movidos: int = 0
+    erros: list[str] = field(default_factory=list)
+
+    @property
+    def sucesso(self) -> bool:
+        return not self.erros
+
+
 def organizar(
     dry_run: bool = False,
     lang: str = "pt",
     pasta: Path | None = None,
     log: Path | None = None,
     ignorar: set[str] | None = None,
-) -> int:
+) -> ResultadoOrganizacao:
     """Organiza os arquivos da pasta (padrão: ~/Downloads).
 
-    Retorna quantos arquivos foram movidos — ou, no modo dry_run, quantos
-    SERIAM movidos (sem mover nada de verdade).
+    Retorna um ResultadoOrganizacao: quantos arquivos foram movidos (ou,
+    no modo dry_run, quantos SERIAM movidos) e a lista de erros por
+    arquivo. Pasta inexistente ou que não é pasta também é erro, nunca
+    sucesso silencioso.
     """
     rules = RULES_PT if lang == "pt" else RULES_EN
     base = DOWNLOADS if pasta is None else Path(pasta)
+    resultado = ResultadoOrganizacao()
 
     if not base.exists():
-        print(msg(f"Pasta não encontrada: {base}", f"Folder not found: {base}", lang))
-        return 0
+        linha = msg(f"Pasta não encontrada: {base}", f"Folder not found: {base}", lang)
+        print(linha, file=sys.stderr)
+        resultado.erros.append(linha)
+        return resultado
+    if not base.is_dir():
+        linha = msg(f"Não é uma pasta: {base}", f"Not a folder: {base}", lang)
+        print(linha, file=sys.stderr)
+        resultado.erros.append(linha)
+        return resultado
 
     # O próprio relatório nunca é organizado: se o --log apontar para
     # dentro da pasta, sem isto a execução seguinte moveria o relatório
     # anterior para Documentos/ (a ferramenta bagunçando o próprio rastro).
     log_resolvido = Path(log).resolve() if log is not None else None
 
-    movidos = 0
     por_categoria: dict[str, int] = {}
     linhas_log: list[str] = []
-    for item in sorted(base.iterdir(), key=lambda p: p.name.lower()):
-        # Ignora pastas (incluindo as próprias pastas de categoria),
-        # arquivos ocultos (começando com ponto) e o arquivo de log.
-        if item.is_dir() or item.name.startswith(".") or (ignorar and item.suffix.lower() in ignorar):
-            continue
-        if log_resolvido is not None and item.resolve() == log_resolvido:
-            continue
-        if item.is_file():
+    try:
+        itens = sorted(base.iterdir(), key=lambda p: p.name.lower())
+    except OSError as erro:
+        linha = msg(f"Erro ao ler a pasta {base}: {erro}",
+                    f"Error reading folder {base}: {erro}", lang)
+        print(linha, file=sys.stderr)
+        resultado.erros.append(linha)
+        return resultado
+    for item in itens:
+        try:
+            # Ignora pastas (incluindo as próprias pastas de categoria),
+            # arquivos ocultos (começando com ponto) e o arquivo de log.
+            if item.is_dir() or item.name.startswith(".") or (ignorar and item.suffix.lower() in ignorar):
+                continue
+            if log_resolvido is not None and item.resolve() == log_resolvido:
+                continue
+            if not item.is_file():
+                continue
             destino = destino_para(item.suffix, rules, base=base)
             if dry_run:
+                # No dry também avisa se o destino está bloqueado (ex.:
+                # existe um ARQUIVO chamado "Imagens" no lugar da pasta).
+                if destino.exists() and not destino.is_dir():
+                    raise FileExistsError(
+                        f"destino {destino} existe e não é uma pasta"
+                    )
                 linha = f"[DRY] {item.name} -> {destino}"
             else:
                 final = mover_com_resolucao_de_conflito(item, destino)
                 linha = f"OK  {item.name} -> {final}"
-            print(linha)
+        except OSError as erro:
+            # Erro num arquivo (travado, sem permissão, destino bloqueado)
+            # não aborta o resto: registra, segue para o próximo e o
+            # resumo/log/código de saída contam a falha.
+            linha = msg(f"ERRO {item.name}: {erro}", f"ERROR {item.name}: {erro}", lang)
+            print(linha, file=sys.stderr)
             linhas_log.append(linha)
-            movidos += 1
-            por_categoria[destino.name] = por_categoria.get(destino.name, 0) + 1
+            resultado.erros.append(linha)
+            continue
+        print(linha)
+        linhas_log.append(linha)
+        resultado.movidos += 1
+        por_categoria[destino.name] = por_categoria.get(destino.name, 0) + 1
     if por_categoria:
         resumo = ", ".join(f"{nome}: {qtd}" for nome, qtd in sorted(por_categoria.items()))
         print(msg(f"Resumo por categoria: {resumo}", f"Summary by category: {resumo}", lang))
+    if resultado.erros:
+        print(
+            msg(f"Erros: {len(resultado.erros)} arquivo(s) não puderam ser movidos.",
+                f"Errors: {len(resultado.erros)} file(s) could not be moved.", lang),
+            file=sys.stderr,
+        )
     if log is not None:
         log = Path(log)
-        log.parent.mkdir(parents=True, exist_ok=True)
         cabecalho = f"# Organizacao de {base} ({'dry' if dry_run else 'real'})"
-        log.write_text(
-            "\n".join([cabecalho, *linhas_log, f"Total: {movidos}"]) + "\n",
-            encoding="utf-8",
-        )
-    return movidos
+        rodape = [f"Total: {resultado.movidos}"]
+        if resultado.erros:
+            rodape.append(f"Erros: {len(resultado.erros)}")
+        try:
+            log.parent.mkdir(parents=True, exist_ok=True)
+            log.write_text(
+                "\n".join([cabecalho, *linhas_log, *rodape]) + "\n",
+                encoding="utf-8",
+            )
+        except OSError as erro:
+            linha = msg(f"ERRO ao gravar o log {log}: {erro}",
+                        f"ERROR writing log {log}: {erro}", lang)
+            print(linha, file=sys.stderr)
+            resultado.erros.append(linha)
+    return resultado
 
 
 # ---- EXECUÇÃO ----
@@ -192,13 +259,20 @@ def main(argv: list[str] | None = None) -> int:
     # Sem nenhuma flag: mantém o comportamento original de perguntar o
     # idioma. Com qualquer flag: sem prompt, português é o padrão.
     if args.lang is None and not args.dry and args.pasta is None and args.log is None and args.ignorar is None:
-        idioma = escolher_idioma()
+        try:
+            idioma = escolher_idioma()
+        except (EOFError, KeyboardInterrupt):
+            # stdin fechado (script/cron) não é traceback: é erro de uso.
+            print("Nenhum idioma informado. Use --lang pt ou --lang en.",
+                  file=sys.stderr)
+            return 1
     else:
         idioma = args.lang or "pt"
 
     ignorar = {e.strip().lower() if e.strip().startswith(".") else "." + e.strip().lower()
                for e in (args.ignorar or "").split(",") if e.strip()} or None
-    total = organizar(dry_run=args.dry, lang=idioma, pasta=args.pasta, log=args.log, ignorar=ignorar)
+    resultado = organizar(dry_run=args.dry, lang=idioma, pasta=args.pasta, log=args.log, ignorar=ignorar)
+    total = resultado.movidos
     if args.dry:
         print(
             msg(
@@ -211,8 +285,10 @@ def main(argv: list[str] | None = None) -> int:
         )
     else:
         print(msg(f"\nArquivos movidos: {total}", f"\nFiles moved: {total}", idioma))
-    return total
+    # Código de saída honesto: 0 só se tudo deu certo; pasta inexistente
+    # ou qualquer arquivo que falhou vira 1 para script/automação perceber.
+    return 0 if resultado.sucesso else 1
 
 
 if __name__ == "__main__":
-    sys.exit(0 if main() >= 0 else 1)
+    sys.exit(main())
