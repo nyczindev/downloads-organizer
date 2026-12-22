@@ -218,3 +218,18 @@ class TestLog(unittest.TestCase):
             self.assertIn("foto.png", conteudo)
             self.assertIn("Total: 2", conteudo)
             self.assertTrue((base / "foto.png").exists())  # dry não moveu
+
+    def test_log_dentro_da_pasta_nao_e_organizado(self):
+        # Regressão: o relatório de uma execução anterior, dentro da pasta
+        # organizada, era movido para Documentos/ na execução seguinte.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "foto.png").write_bytes(b"x")
+            log = base / "relatorio.txt"
+            log.write_text("relatorio anterior\n", encoding="utf-8")
+            total = organizer.organizar(dry_run=False, lang="pt", pasta=base, log=log)
+            self.assertEqual(total, 1)  # só a foto; o log não conta
+            self.assertTrue((base / "Imagens" / "foto.png").exists())
+            self.assertTrue(log.exists())  # continua onde estava
+            self.assertFalse((base / "Documentos" / "relatorio.txt").exists())
+            self.assertIn("Total: 1", log.read_text(encoding="utf-8"))

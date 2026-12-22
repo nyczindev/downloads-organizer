@@ -113,13 +113,20 @@ def organizar(
         print(msg(f"Pasta não encontrada: {base}", f"Folder not found: {base}", lang))
         return 0
 
+    # O próprio relatório nunca é organizado: se o --log apontar para
+    # dentro da pasta, sem isto a execução seguinte moveria o relatório
+    # anterior para Documentos/ (a ferramenta bagunçando o próprio rastro).
+    log_resolvido = Path(log).resolve() if log is not None else None
+
     movidos = 0
     por_categoria: dict[str, int] = {}
     linhas_log: list[str] = []
     for item in sorted(base.iterdir(), key=lambda p: p.name.lower()):
-        # Ignora pastas (incluindo as próprias pastas de categoria)
-        # e arquivos ocultos (começando com ponto).
+        # Ignora pastas (incluindo as próprias pastas de categoria),
+        # arquivos ocultos (começando com ponto) e o arquivo de log.
         if item.is_dir() or item.name.startswith(".") or (ignorar and item.suffix.lower() in ignorar):
+            continue
+        if log_resolvido is not None and item.resolve() == log_resolvido:
             continue
         if item.is_file():
             destino = destino_para(item.suffix, rules, base=base)
