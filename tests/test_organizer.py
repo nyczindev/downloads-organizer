@@ -325,5 +325,63 @@ class TestErrosPorArquivoEExitCode(unittest.TestCase):
         self.assertIn("--lang", erro.getvalue())
 
 
+class TestDryNomeFinalEIdiomaInvalido(unittest.TestCase):
+    def test_dry_mostra_nome_final_em_conflito_sem_mover(self):
+        # Regressão: o --dry mostrava só a pasta; o nome final em
+        # conflito ("foto (1).png") só aparecia na execução de verdade.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            imagens = base / "Imagens"
+            imagens.mkdir()
+            (imagens / "foto.png").write_text("antiga")
+            (base / "foto.png").write_text("nova")
+            (base / "doc.pdf").write_text("doc")
+            saida = io.StringIO()
+            with contextlib.redirect_stdout(saida):
+                resultado = organizer.organizar(dry_run=True, pasta=base)
+            self.assertEqual(resultado.movidos, 2)
+            self.assertIn(f"[DRY] foto.png -> {imagens / 'foto (1).png'}", saida.getvalue())
+            # Sem conflito, o caminho final é o nome original na categoria:
+            self.assertIn(
+                f"[DRY] doc.pdf -> {base / 'Documentos' / 'doc.pdf'}", saida.getvalue()
+            )
+            # Dry não moveu nada nem criou pasta nova:
+            self.assertTrue((base / "foto.png").exists())
+            self.assertFalse((imagens / "foto (1).png").exists())
+            self.assertFalse((base / "Documentos").exists())
+
+    def test_dry_nao_promete_o_mesmo_nome_final_para_dois_arquivos(self):
+        # "foto (1).png" também vai para Imagens e é processado antes de
+        # "foto.png": na execução real a foto viraria "foto (2).png", e o
+        # --dry precisa prever exatamente isso.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            imagens = base / "Imagens"
+            imagens.mkdir()
+            (imagens / "foto.png").write_text("antiga")
+            (base / "foto (1).png").write_text("uma")
+            (base / "foto.png").write_text("outra")
+            saida = io.StringIO()
+            with contextlib.redirect_stdout(saida):
+                organizer.organizar(dry_run=True, pasta=base)
+            self.assertIn(
+                f"[DRY] foto (1).png -> {imagens / 'foto (1).png'}", saida.getvalue()
+            )
+            self.assertIn(
+                f"[DRY] foto.png -> {imagens / 'foto (2).png'}", saida.getvalue()
+            )
+
+    def test_idioma_invalido_levanta_erro_sem_mover_nada(self):
+        # Regressão: organizar(lang="fr") caía em inglês em silêncio.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "foto.png").write_text("img")
+            with self.assertRaises(ValueError):
+                organizer.organizar(lang="fr", pasta=base)
+            self.assertTrue((base / "foto.png").exists())
+            self.assertFalse((base / "Images").exists())
+            self.assertFalse((base / "Imagens").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

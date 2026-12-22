@@ -20,7 +20,8 @@ ele renomeia para `nome (1).ext`, `nome (2).ext` etc.
 
 - 📁 Organiza por categoria, em **português ou inglês** (`--lang pt` / `--lang en`)
 - 🚫 `--ignorar .torrent,.part` para não mexer em certas extensões; novas extensões reconhecidas (`.avif`, `.mdx`, `.ipynb`)
-- 👀 Modo `--dry`: mostra o que seria movido (e quantos arquivos) sem mover nada
+- 👀 Modo `--dry`: mostra o caminho final de cada arquivo (inclusive o
+  nome que ele ganharia em conflito, ex.: `foto (1).png`) sem mover nada
 - 🛡️ Resolução de conflito de nomes: nunca sobrescreve arquivo existente
 - 🎯 `--pasta` para organizar outra pasta além da Downloads (ótimo para testar)
 - 🙈 Ignora arquivos ocultos e as próprias pastas de categoria
@@ -36,13 +37,13 @@ ele renomeia para `nome (1).ext`, `nome (2).ext` etc.
 
 | Português | English | Extensões |
 |---|---|---|
-| Imagens | Images | `.png` `.jpg` `.jpeg` `.gif` `.webp` `.svg` `.bmp` `.tiff` `.heic` |
-| Vídeos | Videos | `.mp4` `.mov` `.avi` `.mkv` |
-| Áudio | Audio | `.mp3` `.wav` `.flac` `.aac` `.ogg` |
+| Imagens | Images | `.png` `.jpg` `.jpeg` `.gif` `.webp` `.svg` `.bmp` `.tiff` `.heic` `.avif` |
+| Vídeos | Videos | `.mp4` `.mov` `.avi` `.mkv` `.webm` `.wmv` |
+| Áudio | Audio | `.mp3` `.wav` `.flac` `.aac` `.ogg` `.m4a` `.opus` |
 | Documentos | Documents | `.pdf` `.doc` `.docx` `.xls` `.xlsx` `.ppt` `.pptx` `.txt` `.odt` `.ods` `.epub` `.csv` |
-| Compactados | Archives | `.zip` `.rar` `.7z` `.tar` `.gz` |
-| Instaladores | Installers | `.exe` `.msi` `.dmg` `.pkg` `.deb` |
-| Código | Code | `.py` `.js` `.ts` `.html` `.css` `.json` `.md` |
+| Compactados | Archives | `.zip` `.rar` `.7z` `.tar` `.gz` `.bz2` `.xz` |
+| Instaladores | Installers | `.exe` `.msi` `.dmg` `.pkg` `.deb` `.rpm` `.appimage` `.iso` |
+| Código | Code | `.py` `.js` `.ts` `.html` `.css` `.json` `.md` `.java` `.c` `.cpp` `.sh` `.yml` `.yaml` `.toml` `.mdx` `.ipynb` |
 | Outros | Others | qualquer outra extensão |
 
 ## Tecnologias
@@ -79,9 +80,10 @@ python organizer.py --dry --pasta ~/minha-pasta-de-teste
 ### Exemplo de saída (`--dry`)
 
 ```text
-[DRY] foto-da-familia.jpg -> /home/voce/Downloads/Imagens
-[DRY] boleto.pdf -> /home/voce/Downloads/Documentos
-[DRY] instalador.exe -> /home/voce/Downloads/Instaladores
+[DRY] boleto.pdf -> /home/voce/Downloads/Documentos/boleto.pdf
+[DRY] foto-da-familia.jpg -> /home/voce/Downloads/Imagens/foto-da-familia.jpg
+[DRY] instalador.exe -> /home/voce/Downloads/Instaladores/instalador.exe
+Resumo por categoria: Documentos: 1, Imagens: 1, Instaladores: 1
 
 3 arquivo(s) seriam movidos. Execução em modo DRY (sem mover). Para mover de verdade, rode sem --dry.
 ```
@@ -92,14 +94,14 @@ python organizer.py --dry --pasta ~/minha-pasta-de-teste
 python -m unittest discover -s tests -v
 ```
 
-São 24 testes cobrindo o destino de cada categoria (PT/EN, extensão
+São 27 testes cobrindo o destino de cada categoria (PT/EN, extensão
 maiúscula e desconhecida), a resolução de conflito de nomes, o modo
-`--dry` contando sem mover, arquivos ocultos/pastas ignorados, o
-`--ignorar`, o relatório `--log` (inclusive ele não ser organizado), a
-validação do idioma e os erros por arquivo com código de saída honesto
-(um arquivo que falha não aborta os demais; pasta inexistente sai com
-código `1`) — tudo em diretórios temporários, sem tocar na sua pasta
-Downloads real.
+`--dry` contando sem mover e mostrando o nome final em conflito,
+arquivos ocultos/pastas ignorados, o `--ignorar`, o relatório `--log`
+(inclusive ele não ser organizado), a validação do idioma e os erros
+por arquivo com código de saída honesto (um arquivo que falha não
+aborta os demais; pasta inexistente sai com código `1`) — tudo em
+diretórios temporários, sem tocar na sua pasta Downloads real.
 
 ## Estrutura do projeto
 
@@ -108,7 +110,10 @@ downloads-organizer/
 ├── organizer.py          # o script (categorias, conflito, CLI com argparse)
 ├── tests/
 │   └── test_organizer.py # testes automatizados (unittest)
-├── .github/workflows/    # CI: roda os testes a cada push (GitHub Actions)
+├── docs/                 # banner e imagem de compartilhamento do repo
+├── .gitignore            # ignora __pycache__ e arquivos do sistema/editor
+├── .github/              # CI (workflows/) e template de pull request
+├── CONTRIBUTING.md       # como contribuir
 ├── LICENSE               # licença MIT
 └── README.md
 ```
@@ -126,13 +131,15 @@ downloads-organizer/
 - Pensar nos casos chatos (nome repetido, arquivo oculto) é metade do trabalho
 - Um modo de simulação (`--dry`) dá confiança para rodar automação de verdade
 
-Próximos passos que quero explorar: organizar também por data (ano/mês),
-regras configuráveis num arquivo e um relatório do que foi movido.
+Próximos passos que quero explorar: organizar também por data (ano/mês)
+e regras configuráveis num arquivo.
 
 ## Changelog
 
 - **Não lançado** — 🧯 Erro por arquivo sem abortar a organização (resumo e
-  `--log` registram a falha) e códigos de saída honestos: pasta inexistente
-  ou qualquer arquivo que falhou sai com código `1`
+  `--log` registram a falha), códigos de saída honestos (pasta inexistente
+  ou qualquer arquivo que falhou sai com código `1`), `--dry` mostrando o
+  nome final em conflito de nome e idioma inválido com erro em vez de cair
+  em inglês em silêncio
 - **v1.1.0** (21/12/2026) — 🚫 `--ignorar .torrent,.part` para não mexer em certas extensões; novas extensões reconhecidas (`.avif`, `.mdx`, `.ipynb`)
 - **v1.0.0** (21/12/2026) — primeira versão pública, com release para download.

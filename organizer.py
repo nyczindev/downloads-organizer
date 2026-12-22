@@ -76,23 +76,34 @@ def destino_para(ext: str, rules: dict, base: Path | None = None) -> Path:
     return base / list(rules.keys())[-1]
 
 
+def nome_disponivel(dst_dir: Path, nome: str, reservados: set[str] | None = None) -> Path:
+    """Primeiro caminho livre em dst_dir para `nome`.
+
+    Se já existir 'foto.png', tenta 'foto (1).png', 'foto (2).png'...
+    `reservados` são caminhos já prometidos nesta execução (usado no
+    --dry, onde nada é movido de verdade, para a previsão do nome final
+    não prometer o mesmo destino para dois arquivos).
+    """
+    reservados = reservados or set()
+    candidato = dst_dir / nome
+    if not candidato.exists() and str(candidato).casefold() not in reservados:
+        return candidato
+    stem, suffix = Path(nome).stem, Path(nome).suffix
+    i = 1
+    while True:
+        candidato = dst_dir / f"{stem} ({i}){suffix}"
+        if not candidato.exists() and str(candidato).casefold() not in reservados:
+            return candidato
+        i += 1
+
+
 def mover_com_resolucao_de_conflito(src: Path, dst_dir: Path) -> Path:
     """Move src para dst_dir; se já existir arquivo com o mesmo nome,
     renomeia para 'nome (1).ext', 'nome (2).ext' e assim por diante."""
     dst_dir.mkdir(parents=True, exist_ok=True)
-    dst = dst_dir / src.name
-    if not dst.exists():
-        shutil.move(str(src), str(dst))
-        return dst
-
-    stem, suffix = src.stem, src.suffix
-    i = 1
-    while True:
-        candidato = dst_dir / f"{stem} ({i}){suffix}"
-        if not candidato.exists():
-            shutil.move(str(src), str(candidato))
-            return candidato
-        i += 1
+    dst = nome_disponivel(dst_dir, src.name)
+    shutil.move(str(src), str(dst))
+    return dst
 
 
 @dataclass
@@ -126,6 +137,9 @@ def organizar(
     arquivo. Pasta inexistente ou que não é pasta também é erro, nunca
     sucesso silencioso.
     """
+    if lang not in ("pt", "en"):
+        # Antes, qualquer idioma desconhecido caía em inglês em silêncio.
+        raise ValueError(f"Idioma inválido: {lang!r}. Use 'pt' ou 'en'.")
     rules = RULES_PT if lang == "pt" else RULES_EN
     base = DOWNLOADS if pasta is None else Path(pasta)
     resultado = ResultadoOrganizacao()
@@ -148,6 +162,9 @@ def organizar(
 
     por_categoria: dict[str, int] = {}
     linhas_log: list[str] = []
+    # Destinos já prometidos no --dry: como nada é movido, sem isto dois
+    # arquivos poderiam "ganhar" o mesmo nome final na previsão.
+    reservados: set[str] = set()
     try:
         itens = sorted(base.iterdir(), key=lambda p: p.name.lower())
     except OSError as erro:
@@ -174,7 +191,12 @@ def organizar(
                     raise FileExistsError(
                         f"destino {destino} existe e não é uma pasta"
                     )
-                linha = f"[DRY] {item.name} -> {destino}"
+                # Mostra o caminho final completo, igual à execução real:
+                # em conflito de nome já aparece o "foto (1).png" que o
+                # arquivo ganharia, não só a pasta de destino.
+                final = nome_disponivel(destino, item.name, reservados)
+                reservados.add(str(final).casefold())
+                linha = f"[DRY] {item.name} -> {final}"
             else:
                 final = mover_com_resolucao_de_conflito(item, destino)
                 linha = f"OK  {item.name} -> {final}"
