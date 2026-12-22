@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="Downloads Organizer" width="100%"></p>
+<p align="center"><img src="docs/banner.png" alt="Downloads Organizer" width="100%"></p>
 
 <p align="center"><a href="https://github.com/nyczindev/downloads-organizer/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/nyczindev/downloads-organizer/actions/workflows/tests.yml/badge.svg?branch=main"></a> <a href="https://github.com/nyczindev/downloads-organizer/releases"><img alt="Release" src="https://img.shields.io/github/v/release/nyczindev/downloads-organizer?label=release&color=1d4ed8"></a> <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a> <a href="#tecnologias"><img alt="Python" src="https://img.shields.io/badge/Python-PT%20%2F%20EN-60a5fa.svg"></a></p>
 
