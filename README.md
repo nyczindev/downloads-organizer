@@ -136,7 +136,7 @@ e regras configuráveis num arquivo.
 
 ## Changelog
 
-- **Não lançado** — 🧯 Erro por arquivo sem abortar a organização (resumo e
+- **v1.1.2** (22/12/2026)  — 🧯 Erro por arquivo sem abortar a organização (resumo e
   `--log` registram a falha), códigos de saída honestos (pasta inexistente
   ou qualquer arquivo que falhou sai com código `1`), `--dry` mostrando o
   nome final em conflito de nome e idioma inválido com erro em vez de cair
