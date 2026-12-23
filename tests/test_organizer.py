@@ -385,3 +385,23 @@ class TestDryNomeFinalEIdiomaInvalido(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestInterfaceFinal(unittest.TestCase):
+    def test_resumo_final_avisa_que_organizou(self):
+        texto = organizer.resumo_final(3, 0, "pt")
+        self.assertIn("Pronto! Organizei 3 arquivo(s)", texto)
+
+    def test_resumo_final_zero_arquivos(self):
+        self.assertIn("já estava tudo no lugar", organizer.resumo_final(0, 0, "pt"))
+
+    def test_main_pausar_espera_enter_e_avisa(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "foto.png").write_text("x")
+            with patch("builtins.input", return_value="") as entrada, \
+                 contextlib.redirect_stdout(io.StringIO()) as saida:
+                codigo = organizer.main(["--pasta", str(base), "--pausar"])
+            self.assertEqual(codigo, 0)
+            entrada.assert_called_once()
+            self.assertIn("Pronto! Organizei 1 arquivo(s)", saida.getvalue())

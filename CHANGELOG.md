@@ -1,0 +1,23 @@
+# Changelog — downloads-organizer
+
+Formato baseado em Keep a Changelog. Versões publicadas no GitHub Releases.
+
+## [Unreleased]
+### Adicionado
+- Interface mais clara: cabeçalho com pasta/modo, mensagem final "Pronto! Organizei X arquivo(s)" (ou aviso de que já estava tudo no lugar) e pausa com Enter no uso interativo/`--pausar`, pra janela não fechar sem avisar. 30 testes.
+
+### Planejado (não lançado)
+- Modo vigia de pasta (watch); relatório HTML opcional
+
+## [1.1.2] - 2026-12-22
+- Correções da auditoria de 22/12 (validações, segurança de CSV/entrada, acessibilidade onde aplicável), CI ampliado e artes clean padronizadas.
+- 27 testes; CI 3.10/3.12 verde.
+
+## [1.1.1] - 2026-12-22
+- Correções das rodadas 1 e 2 da auditoria (entradas inválidas, erros honestos).
+
+## [1.1.0] - 2026-12-21
+- Atualização grande testada + ZIP para download.
+
+## [1.0.0] - 2026-12-21
+- Primeira release pública com ZIP.

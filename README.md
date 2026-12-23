@@ -75,17 +75,22 @@ python organizer.py --dry --pasta ~/minha-pasta-de-teste
 ```
 
 > No Windows, se o comando `python` não funcionar, tente `py organizer.py`.
-> Rodando sem nenhuma opção, o script pergunta o idioma no terminal.
+> Rodando sem nenhuma opção, o script pergunta o idioma, organiza, avisa quantos arquivos organizou e espera você pressionar Enter antes de fechar (não some da tela). Com `--pausar`, ele também espera o Enter no final.
 
 ### Exemplo de saída (`--dry`)
 
 ```text
+=== Organizador de Downloads ===
+Pasta: /home/voce/Downloads
+Modo: simulação, nada será movido
+
 [DRY] boleto.pdf -> /home/voce/Downloads/Documentos/boleto.pdf
 [DRY] foto-da-familia.jpg -> /home/voce/Downloads/Imagens/foto-da-familia.jpg
 [DRY] instalador.exe -> /home/voce/Downloads/Instaladores/instalador.exe
 Resumo por categoria: Documentos: 1, Imagens: 1, Instaladores: 1
 
-3 arquivo(s) seriam movidos. Execução em modo DRY (sem mover). Para mover de verdade, rode sem --dry.
+=== Concluído ===
+3 arquivo(s) seriam movidos. Nada foi movido ainda. Para organizar de verdade, rode sem --dry.
 ```
 
 ## Testes
@@ -136,7 +141,7 @@ e regras configuráveis num arquivo.
 
 ## Changelog
 
-- **v1.1.2** (22/12/2026)  — 🧯 Erro por arquivo sem abortar a organização (resumo e
+- **Não lançado** — 🧯 Erro por arquivo sem abortar a organização (resumo e
   `--log` registram a falha), códigos de saída honestos (pasta inexistente
   ou qualquer arquivo que falhou sai com código `1`), `--dry` mostrando o
   nome final em conflito de nome e idioma inválido com erro em vez de cair

@@ -64,6 +64,37 @@ def msg(pt_text: str, en_text: str, lang: str) -> str:
     return pt_text if lang == "pt" else en_text
 
 
+def cabecalho(lang: str, pasta: Path, dry_run: bool = False) -> str:
+    titulo = msg("Organizador de Downloads", "Downloads Organizer", lang)
+    modo = msg("simulação, nada será movido", "dry run, nothing will be moved", lang) if dry_run else msg("organizando de verdade", "organizing for real", lang)
+    return f"\n=== {titulo} ===\n{msg('Pasta', 'Folder', lang)}: {pasta}\n{msg('Modo', 'Mode', lang)}: {modo}\n"
+
+
+def resumo_final(total: int, erros: int, lang: str, dry_run: bool = False) -> str:
+    """Mensagem final clara: a pessoa sabe que acabou e o que aconteceu."""
+    if dry_run:
+        corpo = msg(f"{total} arquivo(s) seriam movidos. Nada foi movido ainda. Para organizar de verdade, rode sem --dry.",
+                    f"{total} file(s) would be moved. Nothing was moved yet. To organize for real, run without --dry.", lang)
+    elif total == 0 and erros == 0:
+        corpo = msg("Pronto! Não tinha nada pra organizar, já estava tudo no lugar.",
+                    "Done! There was nothing to organize, everything was already in place.", lang)
+    elif erros:
+        corpo = msg(f"Organizei {total} arquivo(s), mas {erros} deram erro. Veja as mensagens de erro acima.",
+                    f"I organized {total} file(s), but {erros} failed. See the error messages above.", lang)
+    else:
+        corpo = msg(f"Pronto! Organizei {total} arquivo(s) pra você. Pode conferir a pasta.",
+                    f"Done! I organized {total} file(s) for you. You can check the folder.", lang)
+    return f"\n=== {msg('Concluído', 'Finished', lang)} ===\n{corpo}"
+
+
+def aguardar_enter(lang: str) -> None:
+    """Segura a janela aberta no uso interativo (duplo clique no Windows)."""
+    try:
+        input(msg("\nPressione Enter para fechar...", "\nPress Enter to close...", lang))
+    except (EOFError, KeyboardInterrupt):
+        pass
+
+
 # ---- FUNÇÕES ORIGINAIS (lógica preservada) ----
 def destino_para(ext: str, rules: dict, base: Path | None = None) -> Path:
     """Retorna a pasta de destino para uma extensão, conforme as regras."""
@@ -160,6 +191,7 @@ def organizar(
     # anterior para Documentos/ (a ferramenta bagunçando o próprio rastro).
     log_resolvido = Path(log).resolve() if log is not None else None
 
+    print(cabecalho(lang, base, dry_run))
     por_categoria: dict[str, int] = {}
     linhas_log: list[str] = []
     # Destinos já prometidos no --dry: como nada é movido, sem isto dois
@@ -224,14 +256,14 @@ def organizar(
         )
     if log is not None:
         log = Path(log)
-        cabecalho = f"# Organizacao de {base} ({'dry' if dry_run else 'real'})"
+        cabecalho_log = f"# Organizacao de {base} ({'dry' if dry_run else 'real'})"
         rodape = [f"Total: {resultado.movidos}"]
         if resultado.erros:
             rodape.append(f"Erros: {len(resultado.erros)}")
         try:
             log.parent.mkdir(parents=True, exist_ok=True)
             log.write_text(
-                "\n".join([cabecalho, *linhas_log, *rodape]) + "\n",
+                "\n".join([cabecalho_log, *linhas_log, *rodape]) + "\n",
                 encoding="utf-8",
             )
         except OSError as erro:
@@ -271,6 +303,11 @@ def main(argv: list[str] | None = None) -> int:
         help="extensoes para nao mexer, separadas por virgula (ex.: .torrent,.part)",
     )
     parser.add_argument(
+        "--pausar",
+        action="store_true",
+        help="espera Enter no final antes de fechar / wait for Enter at the end",
+    )
+    parser.add_argument(
         "--pasta",
         type=Path,
         default=None,
@@ -280,7 +317,8 @@ def main(argv: list[str] | None = None) -> int:
 
     # Sem nenhuma flag: mantém o comportamento original de perguntar o
     # idioma. Com qualquer flag: sem prompt, português é o padrão.
-    if args.lang is None and not args.dry and args.pasta is None and args.log is None and args.ignorar is None:
+    interativo = args.lang is None and not args.dry and args.pasta is None and args.log is None and args.ignorar is None and not args.pausar
+    if interativo:
         try:
             idioma = escolher_idioma()
         except (EOFError, KeyboardInterrupt):
@@ -294,19 +332,9 @@ def main(argv: list[str] | None = None) -> int:
     ignorar = {e.strip().lower() if e.strip().startswith(".") else "." + e.strip().lower()
                for e in (args.ignorar or "").split(",") if e.strip()} or None
     resultado = organizar(dry_run=args.dry, lang=idioma, pasta=args.pasta, log=args.log, ignorar=ignorar)
-    total = resultado.movidos
-    if args.dry:
-        print(
-            msg(
-                f"\n{total} arquivo(s) seriam movidos. "
-                "Execução em modo DRY (sem mover). Para mover de verdade, rode sem --dry.",
-                f"\n{total} file(s) would be moved. "
-                "Dry run mode (nothing was moved). To move for real, run without --dry.",
-                idioma,
-            )
-        )
-    else:
-        print(msg(f"\nArquivos movidos: {total}", f"\nFiles moved: {total}", idioma))
+    print(resumo_final(resultado.movidos, len(resultado.erros), idioma, dry_run=args.dry))
+    if interativo or args.pausar:
+        aguardar_enter(idioma)
     # Código de saída honesto: 0 só se tudo deu certo; pasta inexistente
     # ou qualquer arquivo que falhou vira 1 para script/automação perceber.
     return 0 if resultado.sucesso else 1
