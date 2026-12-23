@@ -8,6 +8,12 @@ Script em **Python** (só biblioteca padrão) que organiza a pasta Downloads
 automaticamente por tipo de arquivo — imagens, vídeos, documentos e por
 aí vai — em português ou inglês. Foi meu primeiro projeto em Python.
 
+## Como ele é por dentro
+
+<p align="center"><img src="docs/terminal.png" alt="Downloads Organizer rodando no terminal, com a mensagem final de conclusão" width="100%"></p>
+
+Ele avisa quando termina — **"Pronto! Organizei X arquivo(s) pra você"** — e espera você pressionar Enter antes de fechar, então a janela não some sem você ver o resultado.
+
 ## Por que eu fiz
 
 Minha pasta Downloads vivia uma bagunça: foto misturada com PDF, instalador
@@ -27,6 +33,7 @@ ele renomeia para `nome (1).ext`, `nome (2).ext` etc.
 - 🙈 Ignora arquivos ocultos e as próprias pastas de categoria
 - 📝 `--log relatorio.txt` grava um relatório do que foi (ou seria) movido — e o próprio relatório nunca é organizado, mesmo se ficar dentro da pasta
 - 📊 Resumo final por categoria (quantos arquivos foram para cada pasta)
+- ✅ Interface clara: cabeçalho com pasta/modo, mensagem final de conclusão e pausa com Enter no uso interativo (`--pausar`) pra janela não fechar sem avisar
 - 🧯 Um arquivo problemático (travado, sem permissão, destino bloqueado) não
   aborta o resto: ele é registrado no resumo e no `--log`, os demais são
   organizados e o código de saída vira `1` (pasta inexistente também é erro,
@@ -99,7 +106,7 @@ Resumo por categoria: Documentos: 1, Imagens: 1, Instaladores: 1
 python -m unittest discover -s tests -v
 ```
 
-São 27 testes cobrindo o destino de cada categoria (PT/EN, extensão
+São 30 testes cobrindo o destino de cada categoria (PT/EN, extensão
 maiúscula e desconhecida), a resolução de conflito de nomes, o modo
 `--dry` contando sem mover e mostrando o nome final em conflito,
 arquivos ocultos/pastas ignorados, o `--ignorar`, o relatório `--log`
