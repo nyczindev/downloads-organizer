@@ -10,7 +10,7 @@ aí vai — em português ou inglês. Foi meu primeiro projeto em Python.
 
 ## Como ele é por dentro
 
-<p align="center"><img src="docs/terminal.png" alt="Downloads Organizer rodando no terminal, com a mensagem final de conclusão" width="100%"></p>
+<p align="center"><img src="./docs/terminal.png" alt="Downloads Organizer rodando no terminal, com a mensagem final de conclusão" width="100%"></p>
 
 Ele avisa quando termina — **"Pronto! Organizei X arquivo(s) pra você"** — e espera você pressionar Enter antes de fechar, então a janela não some sem você ver o resultado.
 
