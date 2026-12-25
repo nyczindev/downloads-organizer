@@ -6,6 +6,9 @@ Formato baseado em Keep a Changelog. Versões publicadas no GitHub Releases.
 ### Planejado (não lançado)
 - Modo vigia de pasta (watch); relatório HTML opcional
 
+## [1.2.1] - 2026-12-25
+- Resumo de changelog do README completo (todas as versões) e social preview atualizado para 30 testes.
+
 ## [1.2.0] - 2026-12-23
 - Interface mais clara: cabeçalho com pasta/modo, mensagem final "Pronto! Organizei X arquivo(s)" (ou aviso de que já estava tudo no lugar) e pausa com Enter no uso interativo/`--pausar`, pra janela não fechar sem avisar.
 - 30 testes.

@@ -148,10 +148,9 @@ e regras configuráveis num arquivo.
 
 ## Changelog
 
-- **Não lançado** — 🧯 Erro por arquivo sem abortar a organização (resumo e
-  `--log` registram a falha), códigos de saída honestos (pasta inexistente
-  ou qualquer arquivo que falhou sai com código `1`), `--dry` mostrando o
-  nome final em conflito de nome e idioma inválido com erro em vez de cair
-  em inglês em silêncio
+- **v1.2.1** (25/12/2026) — resumo de changelog completo e imagem de compartilhamento com a contagem atual de testes (30)
+- **v1.2.0** (23/12/2026) — interface mais clara: cabeçalho com pasta/modo, mensagem final de conclusão e pausa com Enter no uso interativo
+- **v1.1.2** (22/12/2026) — correções da auditoria, CI ampliado e artes clean padronizadas
+- **v1.1.1** (22/12/2026) — correções de entradas inválidas e erros honestos, incluindo erro por arquivo sem abortar a organização e códigos de saída honestos
 - **v1.1.0** (21/12/2026) — 🚫 `--ignorar .torrent,.part` para não mexer em certas extensões; novas extensões reconhecidas (`.avif`, `.mdx`, `.ipynb`)
 - **v1.0.0** (21/12/2026) — primeira versão pública, com release para download.
