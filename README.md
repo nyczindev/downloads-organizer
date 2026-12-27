@@ -8,6 +8,8 @@ Script em **Python** (só biblioteca padrão) que organiza a pasta Downloads
 automaticamente por tipo de arquivo — imagens, vídeos, documentos e por
 aí vai — em português ou inglês. Foi meu primeiro projeto em Python.
 
+Downloads em andamento (`.crdownload`, `.part`, `.download`, `.opdownload`) nunca são movidos — o resumo mostra quantos foram ignorados.
+
 ## Como ele é por dentro
 
 <p align="center"><img src="./docs/terminal-v120.png" alt="Downloads Organizer rodando no terminal, com a mensagem final de conclusão" width="100%"></p>
@@ -106,7 +108,7 @@ Resumo por categoria: Documentos: 1, Imagens: 1, Instaladores: 1
 python -m unittest discover -s tests -v
 ```
 
-São 30 testes cobrindo o destino de cada categoria (PT/EN, extensão
+São 32 testes cobrindo o destino de cada categoria (PT/EN, extensão
 maiúscula e desconhecida), a resolução de conflito de nomes, o modo
 `--dry` contando sem mover e mostrando o nome final em conflito,
 arquivos ocultos/pastas ignorados, o `--ignorar`, o relatório `--log`
@@ -148,6 +150,7 @@ e regras configuráveis num arquivo.
 
 ## Changelog
 
+- **v1.2.2** (26/12/2026) — não move downloads em andamento (`.crdownload`, `.part`, `.download`, `.opdownload`); 32 testes.
 - **v1.2.1** (25/12/2026) — resumo de changelog completo e imagem de compartilhamento com a contagem atual de testes (30)
 - **v1.2.0** (23/12/2026) — interface mais clara: cabeçalho com pasta/modo, mensagem final de conclusão e pausa com Enter no uso interativo
 - **v1.1.2** (22/12/2026) — correções da auditoria, CI ampliado e artes clean padronizadas

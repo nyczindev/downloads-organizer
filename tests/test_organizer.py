@@ -383,6 +383,36 @@ class TestDryNomeFinalEIdiomaInvalido(unittest.TestCase):
             self.assertFalse((base / "Imagens").exists())
 
 
+class TestDownloadParcial(unittest.TestCase):
+    def test_nao_move_download_em_andamento(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            parciais = ["foto.png.crdownload", "filme.mp4.part",
+                        "setup.exe.download", "livro.pdf.opdownload"]
+            for nome in parciais:
+                (base / nome).write_text("baixando")
+            (base / "foto.png").write_text("img")
+            saida = io.StringIO()
+            with contextlib.redirect_stdout(saida):
+                resultado = organizer.organizar(pasta=base)
+            self.assertEqual(resultado.movidos, 1)  # só a foto pronta
+            self.assertTrue((base / "Imagens" / "foto.png").exists())
+            for nome in parciais:
+                self.assertTrue((base / nome).exists(), nome)
+            self.assertIn("Ignorados (download em andamento): 4", saida.getvalue())
+
+    def test_download_parcial_tambem_ignorado_no_dry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "pacote.zip.crdownload").write_text("baixando")
+            (base / "foto.png").write_text("img")
+            with contextlib.redirect_stdout(io.StringIO()):
+                resultado = organizer.organizar(dry_run=True, pasta=base)
+            self.assertEqual(resultado.movidos, 1)  # parcial não conta nem no dry
+            self.assertTrue((base / "pacote.zip.crdownload").exists())
+            self.assertTrue((base / "foto.png").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
 

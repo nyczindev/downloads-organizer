@@ -21,6 +21,9 @@ from pathlib import Path
 # ---- CONFIG ----
 DOWNLOADS = Path.home() / "Downloads"
 
+# Downloads ainda em andamento (Chrome/Edge/Firefox/Opera): nunca mover.
+EXTENSOES_DOWNLOAD_PARCIAL = {".crdownload", ".part", ".download", ".opdownload"}
+
 # Regras de organização (categorias originais, PT e EN)
 RULES_PT = {
     "Imagens": {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".tiff", ".heic", ".avif"},
@@ -193,6 +196,7 @@ def organizar(
 
     print(cabecalho(lang, base, dry_run))
     por_categoria: dict[str, int] = {}
+    parciais = 0
     linhas_log: list[str] = []
     # Destinos já prometidos no --dry: como nada é movido, sem isto dois
     # arquivos poderiam "ganhar" o mesmo nome final na previsão.
@@ -214,6 +218,10 @@ def organizar(
             if log_resolvido is not None and item.resolve() == log_resolvido:
                 continue
             if not item.is_file():
+                continue
+            if item.suffix.lower() in EXTENSOES_DOWNLOAD_PARCIAL:
+                # Download em andamento: mover quebraria o download.
+                parciais += 1
                 continue
             destino = destino_para(item.suffix, rules, base=base)
             if dry_run:
@@ -245,6 +253,9 @@ def organizar(
         linhas_log.append(linha)
         resultado.movidos += 1
         por_categoria[destino.name] = por_categoria.get(destino.name, 0) + 1
+    if parciais:
+        print(msg(f"Ignorados (download em andamento): {parciais}",
+                  f"Skipped (download in progress): {parciais}", lang))
     if por_categoria:
         resumo = ", ".join(f"{nome}: {qtd}" for nome, qtd in sorted(por_categoria.items()))
         print(msg(f"Resumo por categoria: {resumo}", f"Summary by category: {resumo}", lang))
