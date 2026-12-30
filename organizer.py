@@ -123,6 +123,10 @@ def nome_disponivel(dst_dir: Path, nome: str, reservados: set[str] | None = None
     if not candidato.exists() and str(candidato).casefold() not in reservados:
         return candidato
     stem, suffix = Path(nome).stem, Path(nome).suffix
+    for composta in ('.tar.gz', '.tar.bz2', '.tar.xz'):
+        if nome.casefold().endswith(composta):
+            stem, suffix = nome[:-len(composta)], nome[-len(composta):]
+            break
     i = 1
     while True:
         candidato = dst_dir / f"{stem} ({i}){suffix}"

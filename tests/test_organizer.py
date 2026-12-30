@@ -435,3 +435,10 @@ class TestInterfaceFinal(unittest.TestCase):
             self.assertEqual(codigo, 0)
             entrada.assert_called_once()
             self.assertIn("Pronto! Organizei 1 arquivo(s)", saida.getvalue())
+
+
+class TestNomeComposto(unittest.TestCase):
+    def test_tar_gz(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d); (base/'backup.tar.gz').touch()
+            self.assertEqual(organizer.nome_disponivel(base,'backup.tar.gz').name,'backup (1).tar.gz')

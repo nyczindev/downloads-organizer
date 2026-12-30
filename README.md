@@ -108,7 +108,7 @@ Resumo por categoria: Documentos: 1, Imagens: 1, Instaladores: 1
 python -m unittest discover -s tests -v
 ```
 
-São 32 testes cobrindo o destino de cada categoria (PT/EN, extensão
+São 33 testes cobrindo o destino de cada categoria (PT/EN, extensão
 maiúscula e desconhecida), a resolução de conflito de nomes, o modo
 `--dry` contando sem mover e mostrando o nome final em conflito,
 arquivos ocultos/pastas ignorados, o `--ignorar`, o relatório `--log`
@@ -150,7 +150,7 @@ e regras configuráveis num arquivo.
 
 ## Changelog
 
-- **v1.2.2** (26/12/2026) — não move downloads em andamento (`.crdownload`, `.part`, `.download`, `.opdownload`); 32 testes.
+- **v1.2.2** (26/12/2026) — não move downloads em andamento (`.crdownload`, `.part`, `.download`, `.opdownload`); 33 testes.
 - **v1.2.1** (25/12/2026) — resumo de changelog completo e imagem de compartilhamento com a contagem atual de testes (30)
 - **v1.2.0** (23/12/2026) — interface mais clara: cabeçalho com pasta/modo, mensagem final de conclusão e pausa com Enter no uso interativo
 - **v1.1.2** (22/12/2026) — correções da auditoria, CI ampliado e artes clean padronizadas

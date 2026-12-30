@@ -8,7 +8,7 @@ Formato baseado em Keep a Changelog. Versões publicadas no GitHub Releases.
 
 ## [1.2.2] - 2026-12-26
 - Não move downloads em andamento (`.crdownload`, `.part`, `.download`, `.opdownload`); o resumo mostra quantos foram ignorados.
-- 32 testes.
+- 33 testes.
 
 ## [1.2.1] - 2026-12-25
 - Resumo de changelog do README completo (todas as versões) e social preview atualizado para 30 testes.
